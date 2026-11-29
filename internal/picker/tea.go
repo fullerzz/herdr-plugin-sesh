@@ -401,7 +401,11 @@ func newTeaModel(items []sessionmodel.Session, opts Options) teaModel {
 // configureMotion applies HERDR_SESH_REDUCE_MOTION to bloom's animations.
 // Motion is process-wide in bloom, so it is set both ways on every run.
 func configureMotion() {
-	anim.SetMotion(!reduceMotionRequested())
+	if reduceMotionRequested() {
+		anim.SetMotion(anim.Off)
+		return
+	}
+	anim.SetMotion(anim.Full)
 }
 
 func reduceMotionRequested() bool {
@@ -950,7 +954,7 @@ func (m teaModel) View() tea.View {
 		return m.settings.View()
 	}
 	width := m.contentWidth() + horizontalPadding*2
-	view := m.ui.View(width, m.windowHeight(), bloom.Overlay(m.pickerTree(), m.pickerLayers(width)...))
+	view := m.ui.View(width, m.windowHeight(), m.pickerScreen(width))
 	m.previewScroll.drawn = m.previewScroll.shown
 	view.AltScreen = true
 	// The wheel moves the selection from Update, which needs reports even

@@ -100,6 +100,32 @@ func TestTeaModelDragsPreviewDivider(t *testing.T) {
 	}
 }
 
+// A toast that comes up mid-drag puts the picker in an Overlay. The drag
+// goes on, as the picker's ID keeps the divider the same node.
+func TestTeaModelDragsPreviewDividerAsToastAppears(t *testing.T) {
+	drag := func(toast bool) int {
+		m := newTeaModel([]model.Session{{Name: "api"}, {Name: "web"}}, Options{})
+		t.Cleanup(func() { m.cancelActivePreview() })
+		m.width, m.height = 120, 28
+		m.preview = strings.Repeat("preview ", 30)
+		m.View()
+		updated, _ := m.Update(tea.MouseClickMsg{X: 65, Y: 5, Button: tea.MouseLeft})
+		m = updated.(teaModel)
+		if toast {
+			m.closeError = "Failed to close workspace: boom"
+			m.toastText = m.closeError
+			m.toast.Show()
+			m.toast.Advance(time.Now().Add(time.Hour))
+		}
+		m.View()
+		updated, _ = m.Update(tea.MouseMotionMsg{X: 54, Y: 6, Button: tea.MouseLeft})
+		return updated.(teaModel).previewWidth
+	}
+	want := drag(false)
+	require.NotZero(t, want)
+	assert.Equal(t, want, drag(true))
+}
+
 func TestTeaModelIgnoresMouseOutsidePreviewDivider(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
