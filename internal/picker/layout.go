@@ -35,15 +35,17 @@ type pointerInput struct {
 	listScrolled bool
 }
 
-// nodeID names the nodes that Update finds in a solved or drawn frame.
-type nodeID string
-
+// IDs of the nodes that Update finds in a solved or drawn frame.
 const (
-	inputID   nodeID = "input"
-	listID    nodeID = "list"
-	previewID nodeID = "preview"
+	inputID   bloom.ID = "input"
+	listID    bloom.ID = "list"
+	previewID bloom.ID = "preview"
 	// previewBoxID is the preview's box, which a short stacked layout drops.
-	previewBoxID nodeID = "preview box"
+	previewBoxID bloom.ID = "preview box"
+	// screenID keeps the nodes in the picker the same nodes from frame to
+	// frame whether or not an Overlay holds it, so a drag or a hover lasts
+	// as a toast comes and goes.
+	screenID bloom.ID = "screen"
 )
 
 // pickerTree lays out the picker screen: the filter in a box with the
@@ -85,7 +87,7 @@ func (m teaModel) pickerTree() bloom.BoxNode {
 		textLine(m.footerLine(m.footerText(), width), width),
 		textLine("", width),
 	)
-	box := bloom.Box(lipgloss.NewStyle().Padding(0, horizontalPadding), screen)
+	box := bloom.Box(lipgloss.NewStyle().Padding(0, horizontalPadding), screen).ID(screenID)
 	if m.selectable() {
 		// On the box, not the column, so the side margins take the wheel too.
 		box = box.On(on.Scroll(m.scrollWheel))
@@ -153,11 +155,9 @@ func (m teaModel) filterBox(width int) bloom.SlotNode {
 // to resize them. A grip at its middle shows where to take hold.
 type dividerGrip struct{ drag on.Handler }
 
-func (g dividerGrip) View() string { return "" }
-
-//nolint:ireturn // bloom.Layouter returns a Child.
+//nolint:ireturn // bloom.Child.Layout returns a Child.
 func (g dividerGrip) Layout(ctx bloom.Context) bloom.Child {
-	lines := make([]string, max(ctx.Height, 1))
+	lines := make([]string, max(ctx.Height(), 1))
 	lines[len(lines)/2] = "⋮"
 	return bloom.Text(strings.Join(lines, "\n")).
 		Style(ruleStyle).
@@ -198,8 +198,27 @@ func (m teaModel) selectable() bool {
 	return m.closingWorkspaceID == "" && !m.settingsBusy
 }
 
+// pickerScreen is the picker with the layers on screen over it. While none
+// is, it goes without an Overlay: once one is drawn, bloom's Root follows
+// every message with a frame, for a layer that may enter, and update would
+// refilter on each.
+//
+//nolint:ireturn // The picker alone or in an Overlay.
+func (m teaModel) pickerScreen(width int) bloom.Child {
+	layers := m.pickerLayers(width)
+	if len(layers) == 0 {
+		return m.pickerTree()
+	}
+	return bloom.Overlay(m.pickerTree(), layers...)
+}
+
+// pickerLayers returns the toast while it shows or goes, and the smear while
+// it runs.
 func (m teaModel) pickerLayers(width int) []bloom.LayerNode {
-	layers := []bloom.LayerNode{m.toastLayer(width, m.windowHeight())}
+	var layers []bloom.LayerNode
+	if m.toast.Visible() {
+		layers = append(layers, m.toastLayer(width, m.windowHeight()))
+	}
 	if smear, ok := m.smearLayer(); ok {
 		layers = append(layers, smear)
 	}
@@ -255,12 +274,10 @@ type listScrollbar struct {
 	border lipgloss.Style
 }
 
-func (s listScrollbar) View() string { return s.bar.View() }
-
-//nolint:ireturn // bloom.Layouter returns a Child.
+//nolint:ireturn // bloom.Child.Layout returns a Child.
 func (s listScrollbar) Layout(ctx bloom.Context) bloom.Child {
-	if ctx.Height < 2 {
-		edge := strings.TrimSuffix(strings.Repeat(s.border.GetBorderStyle().Right+"\n", max(ctx.Height, 1)), "\n")
+	if ctx.Height() < 2 {
+		edge := strings.TrimSuffix(strings.Repeat(s.border.GetBorderStyle().Right+"\n", max(ctx.Height(), 1)), "\n")
 		return bloom.Text(edge).Style(lipgloss.NewStyle().Foreground(s.border.GetBorderRightForeground()))
 	}
 	return s.bar
@@ -379,9 +396,7 @@ func (m teaModel) previewBox(width int) routed {
 // which m.ui.Frame returns, as an event reaches the view it arrived on.
 type routed func(frame func() *bloom.Frame) bloom.Child
 
-func (r routed) View() string { return r(func() *bloom.Frame { return nil }).View() }
-
-//nolint:ireturn // bloom.Layouter returns a Child.
+//nolint:ireturn // bloom.Child.Layout returns a Child.
 func (r routed) Layout(ctx bloom.Context) bloom.Child { return r(ctx.Frame) }
 
 // previewWheelStep is how many rows a wheel step scrolls the preview from
@@ -497,7 +512,8 @@ func (m teaModel) smearLayer() (bloom.LayerNode, bool) {
 // whole message it is cut to the rows above the footer, keeping the start of
 // the message, which says what failed. A click on the toast stops there, so
 // it never chooses the row the toast covers. The wheel does what it would
-// do beneath the toast: see toastMouse.
+// do beneath the toast: see toastMouse. Where the preview beneath it has
+// backgrounds of its own, it is drawn on the terminal's.
 func (m teaModel) toastLayer(width, height int) bloom.LayerNode {
 	box := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(amberColor).Padding(0, 1)
 	textStyle := lipgloss.NewStyle().Foreground(amberColor)
@@ -517,7 +533,7 @@ func (m teaModel) toastLayer(width, height int) bloom.LayerNode {
 		Size(toastWidth, toastHeight).
 		Anchor(bloom.End, bloom.End).
 		Offset(-horizontalPadding, -toastFooterOffset).
-		Presence(m.toast, fx.Slide{From: bloom.Right}, paletteDistinct{Effect: fx.Fade{}})
+		Presence(m.toast, fx.Slide{From: bloom.Right}, terminalBackground{}, paletteDistinct{Effect: fx.Fade{}})
 }
 
 // toastMouse takes every mouse event over the toast, and sends the wheel to

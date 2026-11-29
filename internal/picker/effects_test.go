@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"bloomfx.dev/bloom"
+	"bloomfx.dev/bloom/anim"
 	"bloomfx.dev/bloom/canvas"
 	"bloomfx.dev/bloom/fx"
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -195,6 +197,76 @@ func TestToastFadeLeavesNoPaletteLookalike(t *testing.T) {
 		}
 	}
 	assert.Positive(t, blends, "the toast blends preview text into the background")
+}
+
+// Preview text can carry backgrounds of its own, which bloom has a layer's
+// cells without one keep. The toast is drawn on the terminal's background
+// there instead, so its amber message stays readable over a yellow preview,
+// and keeps no background over the list, which has none. So it is with
+// motion on or turned off for reduced motion.
+func TestToastKeepsTerminalBackground(t *testing.T) {
+	for _, motion := range []struct {
+		name  string
+		level anim.MotionLevel
+	}{{"full", anim.Full}, {"off", anim.Off}} {
+		t.Run(motion.name, func(t *testing.T) {
+			anim.SetMotion(motion.level)
+			t.Cleanup(func() { anim.SetMotion(anim.Full) })
+			m := newTeaModel([]model.Session{{Name: "api"}, {Name: "web"}}, Options{})
+			t.Cleanup(func() { m.cancelActivePreview() })
+			m.width, m.height, m.reduceMotion = 120, 20, true
+			terminal := color.RGBA{R: 0x10, G: 0x20, B: 0x30, A: 0xff}
+			updated, _ := m.Update(tea.BackgroundColorMsg{Color: terminal})
+			m = updated.(teaModel)
+			lines := make([]string, 40)
+			for i := range lines {
+				lines[i] = "\x1b[43m" + strings.Repeat("x", 200) + "\x1b[0m"
+			}
+			updated, _ = m.Update(previewMsg{key: m.previewKey, requestID: m.previewRequestID, text: strings.Join(lines, "\n")})
+			m = updated.(teaModel)
+			beneath := frameCells(m.View().Content, m.width, m.height)
+			m.toastText = "Failed to close workspace: boom"
+			m.toast.Show()
+			m.toast.Advance(time.Now().Add(time.Hour))
+
+			frame := frameCells(m.View().Content, m.width, m.height)
+			content := func(x, y int) string { return frame.CellAt(x, y).Content }
+			x, y := -1, -1
+			for row := range m.height {
+				for col := range m.width - 3 {
+					if content(col, row)+content(col+1, row)+content(col+2, row)+content(col+3, row) == "boom" {
+						x, y = col, row
+					}
+				}
+			}
+			require.GreaterOrEqual(t, y, 0, "the toast shows")
+			left, right := x, x
+			for left > 0 && content(left, y) != "│" {
+				left--
+			}
+			for right < m.width-1 && content(right, y) != "│" {
+				right++
+			}
+			require.Equal(t, "│", content(left, y), "the toast's left border")
+			require.Equal(t, "│", content(right, y), "the toast's right border")
+			painted, kept := 0, 0
+			for col := left; col <= right; col++ {
+				bg := frame.CellAt(col, y).Style.Bg
+				if beneath.CellAt(col, y).Style.Bg == nil {
+					kept++
+					assert.Nilf(t, bg, "(%d,%d) %q is over no background", col, y, content(col, y))
+					continue
+				}
+				painted++
+				if assert.NotNilf(t, bg, "(%d,%d) %q is over the preview's background", col, y, content(col, y)) {
+					assert.Equalf(t, terminal, rgba(bg), "(%d,%d) %q", col, y, content(col, y))
+				}
+			}
+			assert.Positive(t, painted, "the toast is over the yellow preview")
+			assert.Positive(t, kept, "the toast is over the list")
+			assert.Equal(t, ansi.BasicColor(3), frame.CellAt(x, y-2).Style.Bg, "the preview above the toast stays yellow")
+		})
+	}
 }
 
 func TestOffPaletteMovesOnlyLookalikes(t *testing.T) {

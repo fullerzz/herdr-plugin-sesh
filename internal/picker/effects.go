@@ -62,6 +62,27 @@ func (e paletteDistinct) Apply(s *canvas.Surface, t float64) {
 	}
 }
 
+// terminalBackground gives the terminal's background to the cells without a
+// background of their own that are over one, for a layer that must stay
+// readable over whatever is beneath it: bloom has such cells keep the
+// background beneath, such as a preview command's yellow. Cells over none
+// keep none, so they show the terminal's own background as it is, even when
+// the terminal never reports it and bloom takes it to be black. It goes
+// after any effect that moves the layer, to look beneath where the layer is.
+// The color is moved off palette values, as a blend is, so the terminal
+// never keeps it for a palette color drawn there later.
+type terminalBackground struct{}
+
+// Apply implements fx.Effect.
+func (terminalBackground) Apply(s *canvas.Surface, _ float64) {
+	bg := offPalette(s.Env.Bg)
+	for at, c := range s.Cells() {
+		if under := s.Under(at.X, at.Y); c.Style.Bg == nil && under != nil && under.Style.Bg != nil {
+			c.Style.Bg = bg
+		}
+	}
+}
+
 func isPalette(c color.Color) bool {
 	switch c.(type) {
 	case ansi.BasicColor, ansi.IndexedColor:

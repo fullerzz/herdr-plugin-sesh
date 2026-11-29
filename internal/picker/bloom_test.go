@@ -358,7 +358,7 @@ func TestToastWheelUsesTheFrameItWasFoundIn(t *testing.T) {
 func TestReduceMotionShowsToastWithoutAnimating(t *testing.T) {
 	t.Setenv("HERDR_SESH_REDUCE_MOTION", "1")
 	configureMotion()
-	t.Cleanup(func() { anim.SetMotion(true) })
+	t.Cleanup(func() { anim.SetMotion(anim.Full) })
 	m := newTeaModel([]model.Session{{Name: "api"}}, Options{})
 	t.Cleanup(func() { m.cancelActivePreview() })
 	m.width, m.height = 120, 28
