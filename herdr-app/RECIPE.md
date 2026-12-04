@@ -1,8 +1,8 @@
-# Sesh
+# herdr-sesh
 
 Find a Herdr space by typing part of its name, inspect its directory or terminal, and switch to it. The picker floats over the current space. A second shortcut takes you straight back to the previous space.
 
-![Sesh](preview.png)
+![herdr-sesh](preview.png)
 
 ## What you see
 
