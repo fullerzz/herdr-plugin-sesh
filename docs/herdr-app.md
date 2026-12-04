@@ -19,10 +19,12 @@ list, select, or create remote spaces.
 ## Desktop picker demo
 
 The Sesh mod opens over the current space. This recording filters the list to
-two Atlas spaces, inspects the live terminal in `atlas-api`, widens the
-preview, and switches to that space.
+`api`, inspects the live terminal in `atlas-api`, widens and scrolls the
+preview, and switches to that space. The `sesh-last` mod then returns to
+`atlas-web`, and a second search creates `design-system` from its configured
+tab.
 
-![Filtering spaces and switching to atlas-api in the Herdr desktop app](assets/picker-demo-app.gif){ loading=lazy width=700 }
+![Previewing and switching to atlas-api, jumping back with sesh-last, and creating design-system in the Herdr desktop app](assets/picker-demo-app.gif){ loading=lazy width=700 }
 
 ## Install
 

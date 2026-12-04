@@ -24,7 +24,7 @@ and press **Enter** to switch. The companion `sesh-last` mod takes you back to
 your previous space. The [desktop mod package](https://github.com/fullerzz/herdr-plugin-sesh/blob/main/herdr-app/RECIPE.md) includes
 both launchers and their suggested shortcuts.
 
-![Filtering spaces, widening the live preview, and switching to atlas-api in the Herdr desktop app](docs/assets/picker-demo-app.gif)
+![Previewing and switching to atlas-api, jumping back with sesh-last, and creating design-system from its configured tab in the Herdr desktop app](docs/assets/picker-demo-app.gif)
 
 ## Choose your Herdr integration
 
