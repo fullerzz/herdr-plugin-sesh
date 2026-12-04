@@ -1324,18 +1324,31 @@ func TestTeaModelStartsAgentStatusSpinner(t *testing.T) {
 	assert.Equal(t, reflect.TypeOf(spinner.TickMsg{}), reflect.TypeOf(batch[len(batch)-1]()))
 }
 
-func TestWatchResizeAsksForWindowSize(t *testing.T) {
-	requests := make(chan tea.Msg, 1)
-	defer watchResize(func(msg tea.Msg) { requests <- msg })()
+func TestWatchResizeReportsResize(t *testing.T) {
+	reports := make(chan tea.Msg, 8)
+	defer watchResize(func(msg tea.Msg) { reports <- msg })()
 
 	require.NoError(t, syscall.Kill(os.Getpid(), syscall.SIGWINCH))
 
 	select {
-	case msg := <-requests:
-		assert.IsType(t, tea.RequestWindowSize(), msg)
+	case msg := <-reports:
+		assert.Equal(t, terminalResizedMsg{}, msg)
 	case <-time.After(5 * time.Second):
-		require.Fail(t, "a resize did not ask for the window size")
+		require.Fail(t, "a resize was not reported")
 	}
+}
+
+func TestCurrentWindowSizeReplacesReportedSize(t *testing.T) {
+	now := func() (int, int, error) { return 125, 38, nil }
+	unknown := func() (int, int, error) { return 0, 0, errors.New("not a terminal") }
+	current := tea.WindowSizeMsg{Width: 125, Height: 38}
+	stale := tea.WindowSizeMsg{Width: 80, Height: 24}
+
+	assert.Equal(t, current, currentWindowSize(now, stale))
+	assert.Equal(t, current, currentWindowSize(now, terminalResizedMsg{}))
+	assert.Equal(t, tea.KeyPressMsg{Code: tea.KeyEnter}, currentWindowSize(now, tea.KeyPressMsg{Code: tea.KeyEnter}))
+	assert.Equal(t, stale, currentWindowSize(unknown, stale))
+	assert.Nil(t, currentWindowSize(unknown, terminalResizedMsg{}))
 }
 
 func TestRowCompactsHomeAndNeverWraps(t *testing.T) {

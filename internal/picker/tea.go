@@ -21,6 +21,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/term"
 
 	"github.com/fullerzz/herdr-plugin-sesh/internal/config"
 	sessionmodel "github.com/fullerzz/herdr-plugin-sesh/internal/model"
@@ -183,11 +184,23 @@ func Run(items []sessionmodel.Session, opts Options) (sessionmodel.Session, bool
 	configureHerdrTheme(opts.HerdrThemeInherit)
 	configureMotion()
 	var popts []tea.ProgramOption
+	output := io.Writer(os.Stdout)
 	if opts.Output != nil {
+		output = opts.Output
 		popts = append(popts, tea.WithOutput(opts.Output))
 	}
+	tty, isTerminal := output.(term.File)
+	isTerminal = isTerminal && term.IsTerminal(tty.Fd())
+	if isTerminal {
+		size := func() (int, int, error) { return term.GetSize(tty.Fd()) }
+		popts = append(popts, tea.WithFilter(func(_ tea.Model, msg tea.Msg) tea.Msg {
+			return currentWindowSize(size, msg)
+		}))
+	}
 	program := tea.NewProgram(newTeaModel(items, opts), popts...)
-	defer watchResize(program.Send)()
+	if isTerminal {
+		defer watchResize(program.Send)()
+	}
 	final, err := program.Run()
 	if err != nil {
 		return sessionmodel.Session{}, false, err
@@ -199,30 +212,57 @@ func Run(items []sessionmodel.Session, opts Options) (sessionmodel.Session, bool
 	return m.choice, true, nil
 }
 
-// watchResize asks the program to read the terminal's size again after every
-// resize, starting before the program runs, until the returned function is
-// called. Bubble Tea reads the size once at startup and listens for resizes
-// only after it draws the first frame. A host that resizes the terminal in
-// between, as the Herdr app does when it attaches its dialog, would leave the
-// picker at the old size.
+// terminalResizedMsg reports a resize that Bubble Tea may not have seen.
+type terminalResizedMsg struct{}
+
+// watchResize sends a terminalResizedMsg after every resize, starting before
+// the program runs, until the returned function is called. Bubble Tea reads
+// the terminal's size once at startup and listens for resizes only after it
+// draws the first frame. A host that resizes the terminal in between, as the
+// Herdr app does when it attaches its dialog, would leave the picker at the
+// old size.
 func watchResize(send func(tea.Msg)) func() {
 	resized := make(chan os.Signal, 1)
 	signal.Notify(resized, syscall.SIGWINCH)
 	done := make(chan struct{})
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		for {
 			select {
 			case <-done:
 				return
 			case <-resized:
-				send(tea.RequestWindowSize())
+				send(terminalResizedMsg{})
 			}
 		}
 	}()
 	return func() {
 		signal.Stop(resized)
 		close(done)
+		<-stopped
 	}
+}
+
+// currentWindowSize turns a message about the terminal's size into one that
+// carries the size the terminal has now. Bubble Tea sends its startup size
+// from a goroutine, so that size can arrive after a newer one; reading the
+// size as each message is handled makes their order irrelevant.
+//
+//nolint:ireturn // Bubble Tea filters return messages through this interface.
+func currentWindowSize(size func() (width, height int, err error), msg tea.Msg) tea.Msg {
+	_, reported := msg.(terminalResizedMsg)
+	if _, ok := msg.(tea.WindowSizeMsg); !ok && !reported {
+		return msg
+	}
+	width, height, err := size()
+	if err != nil || width <= 0 || height <= 0 {
+		if reported {
+			return nil
+		}
+		return msg
+	}
+	return tea.WindowSizeMsg{Width: width, Height: height}
 }
 
 type teaModel struct {
