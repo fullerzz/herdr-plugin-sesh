@@ -21,7 +21,8 @@ For the terminal UI, see [Herdr TUI setup](index.md#choose-your-herdr-integratio
     ```
 
 2. Put `herdr-sesh` on your login shell's `PATH`. If `~/.local/bin` is on that
-   path, link the build there.
+   path, link the build there. Skip `ln -s` if the link already points to
+   this checkout's binary.
 
     ```bash
     mkdir -p ~/.local/bin
@@ -100,11 +101,13 @@ HERDR_SESH_BACKEND=app herdr-sesh preview buntu26/sp1
 ```
 
 The native picker and CLI use a built-in remote directory listing and Git
-status with a shared 3-second timeout. If Git is unavailable or the folder
-is outside a repository, the preview shows the listing alone. If the listing
-fails, it shows space details and the error. Live pane previews read the
-remote terminal. The experimental fzf picker shows only the remote space's
-name, machine, and path.
+status with a shared 3-second timeout. If Git is missing or the folder is
+outside a repository, the preview shows the listing alone. Other Git errors
+add one line after the listing. If the remote command fails or times out, the
+preview shows space details and the error.
+
+Live pane previews read the remote terminal. The experimental fzf picker
+shows only the remote space's name, machine, and path.
 
 ## Create a remote space from a configured workspace
 
@@ -141,5 +144,8 @@ See the [integration comparison](index.md#choose-your-herdr-integration).
 | History | Uses `$XDG_STATE_HOME/herdr-sesh/herdr-app/` with `~/.local/state` as the default state root. |
 | Pane splits | Split evenly. The visible tab returns focus to the original pane. In a hidden tab the last split keeps focus. |
 | Pane `env` | Shell startup files can override values. Values are visible in process arguments. Root panes with `env` run login startup files twice. |
-| Pane `path` | Split panes change directory after shell startup and require sh, bash, zsh, or fish 3.4 or newer. For root panes, shell startup files can change the configured directory. |
+| Pane `path` | Split panes change directory after shell startup and require sh, bash, zsh, or fish 3.4 or newer. A failed `cd` leaves the split in its starting directory. For root panes, shell startup files can change the configured directory. |
 | `connect --no-focus` | Restores the previously visible tab after creation. The new space keeps its last configured tab active. |
+
+Exiting a root pane's inner login shell drops the configured `env` overrides.
+Sesh hides app creation error details that echo a configured `env` value.
