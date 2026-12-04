@@ -4,13 +4,24 @@ set -euo pipefail
 [[ $(id -un) == lume && $(sysctl -n hw.model) == VirtualMac* ]]
 cd "$HOME/picker-demo"
 export PATH="$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-swift - <<'SWIFT'
+fonts_ready() {
+    swift - <<'SWIFT'
 import AppKit
 for face in ["FiraCodeNF-Ret", "FiraCodeNF-Bold"] where NSFont(name: face, size: 15)?.fontName != face {
     FileHandle.standardError.write(Data("Missing demo font face: \(face)\n".utf8))
     exit(1)
 }
 SWIFT
+}
+# A fresh clone can boot with its user fonts unregistered. Restarting fontd rescans them.
+if ! fonts_ready 2>/dev/null; then
+    killall fontd
+    for ((i=0; i<10; i++)); do
+        sleep 2
+        if fonts_ready 2>/dev/null; then break; fi
+    done
+    fonts_ready
+fi
 # Refuse to mingle fixture data with an existing scene.
 mkdir "$HOME/projects"
 mkdir -p ~/.config/{ghostty,herdr} ~/.local/bin

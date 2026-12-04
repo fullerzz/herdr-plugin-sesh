@@ -14,8 +14,8 @@ codesign --verify --deep --strict "$core"
 mkdir "$stage/desktop"
 ditto -c -k --keepParent "$app" "$stage/desktop/app.zip"
 ditto -c -k --keepParent "$core" "$stage/desktop/core.zip"
-git archive "$revision" herdr-app/mods/sesh | tar -xf - -C "$stage/desktop"
-cp "$root/demo/picker/"{app-theme.json,app-settings.json,app-install.sh,app-actions.sh,app-scene.sh} "$stage/desktop/"
+git archive "$revision" herdr-app/mods/sesh herdr-app/mods/sesh-last | tar -xf - -C "$stage/desktop"
+cp "$root/demo/picker/"{app-theme.json,app-settings.json,app-sesh.toml,app-install.sh,app-actions.sh,app-scene.sh,app-output.sh} "$stage/desktop/"
 COPYFILE_DISABLE=1 tar -czf "$stage/files.tgz" -C "$stage" desktop
 "$root/demo/picker/transfer.sh" "$vm" "$stage/files.tgz" picker-demo/desktop picker-demo
 lume ssh "$vm" 'bash ~/picker-demo/desktop/app-install.sh && bash ~/picker-demo/desktop/app-scene.sh'
