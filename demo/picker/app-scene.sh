@@ -37,17 +37,6 @@ for project in atlas-api route-cache atlas-web; do
     HERDR_SESH_BACKEND=app herdr-sesh connect "$project" >/dev/null
     sleep 1
 done
-# A mod's first load can delay the next overlay enough that the picker misses its first
-# resize and stays blank. Load sesh-last here, well before the take, then come back.
-herdr-app "do" mod.open '{"name":"sesh-last"}' >/dev/null
-for ((i=0; i<40; i++)); do
-    if herdr-app ls | jq -e '.spaces[]|select(.active)|.name=="route-cache"' >/dev/null; then break; fi
-    sleep 0.1
-done
-herdr-app ls | jq -e '.spaces[]|select(.active)|.name=="route-cache"' >/dev/null
-sleep 1
-HERDR_SESH_BACKEND=app herdr-sesh connect atlas-web >/dev/null
-sleep 1
 herdr-app ls | jq -e '.spaces[]|select(.active)|.name=="atlas-web"' >/dev/null
 # Let the request log outgrow the terminal, so its newest lines start below the preview's fold.
 for ((i=0; i<90; i++)); do
