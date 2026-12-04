@@ -244,6 +244,13 @@ func watchResize(send func(tea.Msg)) func() {
 	}
 }
 
+// plausibleWindowSize applies the limits Bubble Tea puts on a window size
+// before a filter sees it, so a filter cannot let a larger one through.
+func plausibleWindowSize(width, height int) bool {
+	const maxDimension, maxCells = 4096, 1 << 20
+	return width > 0 && height > 0 && width <= maxDimension && height <= maxDimension && width*height <= maxCells
+}
+
 // currentWindowSize turns a message about the terminal's size into one that
 // carries the size the terminal has now. Bubble Tea sends its startup size
 // from a goroutine, so that size can arrive after a newer one; reading the
@@ -256,7 +263,7 @@ func currentWindowSize(size func() (width, height int, err error), msg tea.Msg) 
 		return msg
 	}
 	width, height, err := size()
-	if err != nil || width <= 0 || height <= 0 {
+	if err != nil || !plausibleWindowSize(width, height) {
 		if reported {
 			return nil
 		}

@@ -1349,6 +1349,13 @@ func TestCurrentWindowSizeReplacesReportedSize(t *testing.T) {
 	assert.Equal(t, tea.KeyPressMsg{Code: tea.KeyEnter}, currentWindowSize(now, tea.KeyPressMsg{Code: tea.KeyEnter}))
 	assert.Equal(t, stale, currentWindowSize(unknown, stale))
 	assert.Nil(t, currentWindowSize(unknown, terminalResizedMsg{}))
+	for _, huge := range []func() (int, int, error){
+		func() (int, int, error) { return 4097, 24, nil },
+		func() (int, int, error) { return 2000, 2000, nil },
+	} {
+		assert.Equal(t, stale, currentWindowSize(huge, stale))
+		assert.Nil(t, currentWindowSize(huge, terminalResizedMsg{}))
+	}
 }
 
 func TestRowCompactsHomeAndNeverWraps(t *testing.T) {
