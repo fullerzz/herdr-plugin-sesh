@@ -7,9 +7,11 @@ import (
 	"io"
 	"math"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"bloomfx.dev/bloom"
@@ -184,7 +186,9 @@ func Run(items []sessionmodel.Session, opts Options) (sessionmodel.Session, bool
 	if opts.Output != nil {
 		popts = append(popts, tea.WithOutput(opts.Output))
 	}
-	final, err := tea.NewProgram(newTeaModel(items, opts), popts...).Run()
+	program := tea.NewProgram(newTeaModel(items, opts), popts...)
+	defer watchResize(program.Send)()
+	final, err := program.Run()
 	if err != nil {
 		return sessionmodel.Session{}, false, err
 	}
@@ -193,6 +197,32 @@ func Run(items []sessionmodel.Session, opts Options) (sessionmodel.Session, bool
 		return sessionmodel.Session{}, false, nil
 	}
 	return m.choice, true, nil
+}
+
+// watchResize asks the program to read the terminal's size again after every
+// resize, starting before the program runs, until the returned function is
+// called. Bubble Tea reads the size once at startup and listens for resizes
+// only after it draws the first frame. A host that resizes the terminal in
+// between, as the Herdr app does when it attaches its dialog, would leave the
+// picker at the old size.
+func watchResize(send func(tea.Msg)) func() {
+	resized := make(chan os.Signal, 1)
+	signal.Notify(resized, syscall.SIGWINCH)
+	done := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-done:
+				return
+			case <-resized:
+				send(tea.RequestWindowSize())
+			}
+		}
+	}()
+	return func() {
+		signal.Stop(resized)
+		close(done)
+	}
 }
 
 type teaModel struct {

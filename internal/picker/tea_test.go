@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -1321,6 +1322,20 @@ func TestTeaModelStartsAgentStatusSpinner(t *testing.T) {
 	require.True(t, ok)
 	require.NotEmpty(t, batch)
 	assert.Equal(t, reflect.TypeOf(spinner.TickMsg{}), reflect.TypeOf(batch[len(batch)-1]()))
+}
+
+func TestWatchResizeAsksForWindowSize(t *testing.T) {
+	requests := make(chan tea.Msg, 1)
+	defer watchResize(func(msg tea.Msg) { requests <- msg })()
+
+	require.NoError(t, syscall.Kill(os.Getpid(), syscall.SIGWINCH))
+
+	select {
+	case msg := <-requests:
+		assert.IsType(t, tea.RequestWindowSize(), msg)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "a resize did not ask for the window size")
+	}
 }
 
 func TestRowCompactsHomeAndNeverWraps(t *testing.T) {
