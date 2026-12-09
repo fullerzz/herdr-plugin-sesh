@@ -97,15 +97,19 @@ with the [GitHub CLI](https://cli.github.com/) before running it:
 ```bash
 version=X.Y.Z
 archive="herdr-sesh_${version}_darwin_arm64"
+signer=fullerzz/herdr-plugin-sesh/.github/workflows/release.yml
 gh release download "v${version}" --repo fullerzz/herdr-plugin-sesh \
   --pattern "${archive}.tar.gz" &&
-  gh attestation verify "${archive}.tar.gz" --repo fullerzz/herdr-plugin-sesh &&
+  gh attestation verify "${archive}.tar.gz" --repo fullerzz/herdr-plugin-sesh \
+    --signer-workflow "$signer" &&
   tar -xzf "${archive}.tar.gz" &&
-  gh attestation verify "${archive}/bin/herdr-sesh" --repo fullerzz/herdr-plugin-sesh
+  gh attestation verify "${archive}/bin/herdr-sesh" --repo fullerzz/herdr-plugin-sesh \
+    --signer-workflow "$signer"
 ```
 
 Each command runs only if the one before it succeeds, so an archive that fails
-verification is never extracted.
+verification is never extracted. `--signer-workflow` accepts only provenance
+signed by the release workflow, not by another workflow in the repository.
 
 Each release also attaches `herdr-sesh_<version>.sigstore.json`, the signed
 attestation bundle. Pass it with `--bundle` to verify without fetching
@@ -115,7 +119,7 @@ attestations from GitHub:
 gh release download "v${version}" --repo fullerzz/herdr-plugin-sesh \
   --pattern "herdr-sesh_${version}.sigstore.json" &&
   gh attestation verify "${archive}.tar.gz" --repo fullerzz/herdr-plugin-sesh \
-    --bundle "herdr-sesh_${version}.sigstore.json"
+    --signer-workflow "$signer" --bundle "herdr-sesh_${version}.sigstore.json"
 ```
 
 Releases v0.1.1 through v0.18.0 attest the archives only and do not attach a
