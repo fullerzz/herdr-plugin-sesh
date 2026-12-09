@@ -47,6 +47,19 @@ if ! grep -Fq 'cp README.md LICENSE herdr-plugin.toml "dist/work/${name}/"' "$wo
   echo 'release archives must include the plugin manifest' >&2
   exit 1
 fi
+# shellcheck disable=SC2016 # Match the workflow's literal shell variables.
+if ! grep -Fq 'cat dist/release/checksums.txt' "$workflow" ||
+  ! grep -Fq 'grep -Fxq "${archive_digest}  ${smoke_name}.tar.gz"' "$workflow" ||
+  ! grep -Fq '(cd dist/work && sha256sum -- */bin/herdr-sesh)' "$workflow" ||
+  ! grep -Fq 'subject-checksums: dist/work/attestation-subjects.txt' "$workflow"; then
+  echo 'release attestation must cover the packaged binaries as well as the archives' >&2
+  exit 1
+fi
+# shellcheck disable=SC2016 # Match the workflow's literal shell variables.
+if ! grep -Fq 'cp "$BUNDLE_PATH" "dist/release/herdr-sesh_${VERSION}.sigstore.json"' "$workflow"; then
+  echo 'release assets must include the attestation bundle' >&2
+  exit 1
+fi
 if ! grep -Fq 'echo "herdr plugin install fullerzz/herdr-plugin-sesh --ref ${tag}"' "$workflow"; then
   echo 'generated install instructions must pin the release tag' >&2
   exit 1

@@ -281,6 +281,12 @@ against the manifest version, runs the repository checks and CLI smoke tests,
 generates `CHANGELOG.md`, tags the release source commit, commits the changelog
 as a follow-up, and atomically pushes `main` and the tag.
 
+The tag starts the release workflow, which builds Linux and macOS binaries in
+GitHub Actions, attests each archive and binary, and attaches the archives,
+checksums, and attestation bundle to the GitHub release. See
+[Download a release binary](docs/commands.md#download-a-release-binary) to
+verify them.
+
 ## License
 
 Licensed under the [MIT License](LICENSE).
