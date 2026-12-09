@@ -272,6 +272,18 @@ jobs:
             echo "herdr plugin install fullerzz/herdr-plugin-sesh --ref ${tag}"
             echo '```'
             echo
+            echo "## Update the Herdr App Mod"
+            echo
+            echo 'Run these commands from the checkout you used to install the mod.'
+            echo
+            echo '```bash'
+            echo "git fetch origin tag ${tag} &&"
+            echo "  git switch --detach refs/tags/${tag} &&"
+            echo "  just install-app-mod"
+            echo '```'
+            echo
+            echo 'This rebuilds `bin/herdr-sesh` and relinks and checks both `sesh` and `sesh-last`. If you copied the binary onto your login PATH, replace that copy with the rebuilt binary.'
+            echo
             echo "Version: ${version}"
             echo "Commit: ${COMMIT}"
           } > dist/release/RELEASE_NOTES.md
