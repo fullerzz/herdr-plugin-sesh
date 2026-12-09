@@ -1,3 +1,39 @@
+## v0.18.1 (2026-12-09)
+
+### 🐛 Bug Fixes
+
+- fix: display herdr-sesh as the Herdr App mod name by @fullerzz in [#200](https://github.com/fullerzz/herdr-plugin-sesh/pull/200) ([114ffb8](https://github.com/fullerzz/herdr-plugin-sesh/commit/114ffb83dc6263a218611331e8a003bd28c392a9))
+
+- fix: keep the picker from missing a resize during startup by @fullerzz in [#204](https://github.com/fullerzz/herdr-plugin-sesh/pull/204) ([4eb2c02](https://github.com/fullerzz/herdr-plugin-sesh/commit/4eb2c028393ba93f689333ef15f2e235873e25f4))
+
+
+
+### 🛬 Dependency Updates
+
+- fix(go-deps): update module bloomfx.dev/bloom to v0.0.0-alpha.18 by @renovate[bot] in [#190](https://github.com/fullerzz/herdr-plugin-sesh/pull/190) ([21e5702](https://github.com/fullerzz/herdr-plugin-sesh/commit/21e570227ab786c075e65843ed483ecec7a6cd9d))
+
+- chore(deps): update mise tools by @renovate[bot] in [#179](https://github.com/fullerzz/herdr-plugin-sesh/pull/179) ([35125c1](https://github.com/fullerzz/herdr-plugin-sesh/commit/35125c1e9cc7bd14cd4d5cd54d24a737b9aa7a74))
+
+- ci(ci-deps): update ci dependencies by @renovate[bot] in [#198](https://github.com/fullerzz/herdr-plugin-sesh/pull/198) ([58eb905](https://github.com/fullerzz/herdr-plugin-sesh/commit/58eb905f05f503d51e57014dd2fa734a907b5423))
+
+
+
+### 📚 Documentation
+
+- docs: package the Sesh desktop mods for the Herdr gallery by @fullerzz in [#196](https://github.com/fullerzz/herdr-plugin-sesh/pull/196) ([8a937e2](https://github.com/fullerzz/herdr-plugin-sesh/commit/8a937e231880bbf2dfaabac7482dff103999f4f8))
+
+- docs: re-record the Herdr app picker demo as one working session by @fullerzz in [#201](https://github.com/fullerzz/herdr-plugin-sesh/pull/201) ([8d6f671](https://github.com/fullerzz/herdr-plugin-sesh/commit/8d6f671ae1327ce63936ffbfa211e86aa3add91e))
+
+- docs: streamline Herdr app setup guide by @fullerzz in [#202](https://github.com/fullerzz/herdr-plugin-sesh/pull/202) ([af08745](https://github.com/fullerzz/herdr-plugin-sesh/commit/af08745e8e29e2cdc057044420a24e69c88f925c))
+
+
+
+### 🎡 Continuous Integration
+
+- ci(release): attest release binaries and attach the Sigstore bundle by @fullerzz in [#205](https://github.com/fullerzz/herdr-plugin-sesh/pull/205) ([a0acd12](https://github.com/fullerzz/herdr-plugin-sesh/commit/a0acd1278d333e8ae0d12ec006c7ea768d123caa))
+
+
+
 ## v0.18.0 (2026-11-26)
 
 ### 🚀 Features
