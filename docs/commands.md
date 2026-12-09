@@ -86,6 +86,41 @@ directory.
     not require `HERDR_PLUGIN_STATE_DIR`. Recording app navigation outside
     Sesh requires a [`sesh-last` layout block](herdr-app.md#switch-to-the-last-space).
 
+## Download a release binary
+
+Each [GitHub release](https://github.com/fullerzz/herdr-plugin-sesh/releases)
+attaches `herdr-sesh_<version>_<os>_<arch>.tar.gz` archives for Linux and macOS
+on `amd64` and `arm64`. The release workflow builds them in GitHub Actions and
+records signed build provenance. Verify an archive and the binary inside it
+with the [GitHub CLI](https://cli.github.com/) before running it:
+
+```bash
+version=X.Y.Z
+archive="herdr-sesh_${version}_darwin_arm64"
+gh release download "v${version}" --repo fullerzz/herdr-plugin-sesh \
+  --pattern "${archive}.tar.gz" &&
+  gh attestation verify "${archive}.tar.gz" --repo fullerzz/herdr-plugin-sesh &&
+  tar -xzf "${archive}.tar.gz" &&
+  gh attestation verify "${archive}/bin/herdr-sesh" --repo fullerzz/herdr-plugin-sesh
+```
+
+Each command runs only if the one before it succeeds, so an archive that fails
+verification is never extracted.
+
+Each release also attaches `herdr-sesh_<version>.sigstore.json`, the signed
+attestation bundle. Pass it with `--bundle` to verify without fetching
+attestations from GitHub:
+
+```bash
+gh release download "v${version}" --repo fullerzz/herdr-plugin-sesh \
+  --pattern "herdr-sesh_${version}.sigstore.json" &&
+  gh attestation verify "${archive}.tar.gz" --repo fullerzz/herdr-plugin-sesh \
+    --bundle "herdr-sesh_${version}.sigstore.json"
+```
+
+Releases v0.1.1 through v0.18.0 attest the archives only and do not attach a
+bundle. v0.1.0 has no attestation.
+
 ## Command reference
 
 Use `"$sesh_bin"` after the TUI shell setup, or `herdr-sesh` from the app's

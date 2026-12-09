@@ -202,12 +202,36 @@ jobs:
             >/tmp/herdr-sesh-release-list.json
           test -s /tmp/herdr-sesh-release-list.json
           (cd dist/release && sha256sum -- *.tar.gz > checksums.txt)
+          # Attest each archive and the binary inside it, named by its path
+          # after extraction, so either one verifies.
+          {
+            cat dist/release/checksums.txt
+            (cd dist/work && sha256sum -- */bin/herdr-sesh)
+          } > dist/work/attestation-subjects.txt
+          archive_digest=$(sha256sum -- "dist/release/${smoke_name}.tar.gz" | cut -d ' ' -f 1)
+          grep -Fxq "${archive_digest}  ${smoke_name}.tar.gz" \
+            dist/work/attestation-subjects.txt
+          binary_digest=$(sha256sum -- "$binary" | cut -d ' ' -f 1)
+          grep -Fxq "${binary_digest}  ${smoke_name}/bin/herdr-sesh" \
+            dist/work/attestation-subjects.txt
 
       - name: Attest build provenance
+        id: attest
         if: github.event.repository.visibility == 'public'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-checksums: dist/release/checksums.txt
+          subject-checksums: dist/work/attestation-subjects.txt
+
+      - name: Attach attestation bundle
+        if: github.event.repository.visibility == 'public'
+        shell: bash
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -s "$BUNDLE_PATH"
+          cp "$BUNDLE_PATH" "dist/release/herdr-sesh_${VERSION}.sigstore.json"
 
       - name: Generate changelog
         uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4
