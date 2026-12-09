@@ -122,8 +122,10 @@ gh release download "v${version}" --repo fullerzz/herdr-plugin-sesh \
     --signer-workflow "$signer" --bundle "herdr-sesh_${version}.sigstore.json"
 ```
 
-Releases v0.1.1 through v0.18.0 attest the archives only and do not attach a
-bundle. v0.1.0 has no attestation.
+Releases v0.1.2 through v0.18.0 attest the archives only and do not attach a
+bundle. v0.1.0 and v0.1.1 have no build provenance; for those,
+`gh release verify-asset "v${version}" "${archive}.tar.gz" --repo fullerzz/herdr-plugin-sesh`
+confirms only that the archive belongs to the release.
 
 ## Command reference
 
