@@ -1,7 +1,6 @@
 ---
 name: verify-herdr-sesh
 description: Drive herdr-sesh's real CLI and native picker with isolated fixtures, capture evidence, and verify workspace or remote behavior against an explicitly selected Herdr host. Use after CLI, picker, configuration, startup, or preview changes.
-disable-model-invocation: true
 ---
 
 # Verify herdr-sesh
