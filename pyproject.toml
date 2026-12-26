@@ -4,18 +4,18 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "mike",
-    "zensical==0.1.1",
+    "zensical==0.1.8",
 ]
 
 [tool.uv]
 exclude-newer = "1 day"
 
 [tool.uv.sources]
-mike = { git = "https://github.com/squidfunk/mike.git", rev = "2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+mike = { git = "https://github.com/squidfunk/mike.git", rev = "c6935e99fd13a3a4e752393febf08f69940e337c" }
 
 [dependency-groups]
 dev = [
-    "ruff==0.17.5",
+    "ruff==0.17.8",
 ]
 
 [tool.ruff]
